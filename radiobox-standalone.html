@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RadioBox — Online Music &amp; Radio Player</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    crossorigin="anonymous"
+  />
+  <style>
+:root {
+  --bg-page: #0a0d14;
+  --bg-surface: rgba(20, 25, 37, 0.82);
+  --bg-surface-solid: #141925;
+  --bg-card: rgba(25, 31, 46, 0.85);
+  --bg-card-hover: rgba(33, 41, 61, 0.95);
+  --bg-input: rgba(15, 19, 29, 0.85);
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #f4f6fb;
+  --text-secondary: #9aa5be;
+  --text-muted: #6c7791;
+  --accent: #ff6b4a;
+  --accent-2: #a855f7;
+  --accent-glow: rgba(255, 107, 74, 0.28);
+  --success: #10b981;
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.28);
+  --radius-xl: 22px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+}
+
+[data-theme="light"] {
+  --bg-page: #f2f5fa;
+  --bg-surface: rgba(255, 255, 255, 0.88);
+  --bg-surface-solid: #ffffff;
+  --bg-card: rgba(255, 255, 255, 0.92);
+  --bg-card-hover: #ffffff;
+  --bg-input: #eef2f8;
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.1);
+  --shadow-md: 0 10px 25px rgba(15, 23, 42, 0.07);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.primary-nav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nav-link-pill {
+  padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border-subtle);
+  background: var(--bg-surface); color: var(--text-secondary); font-size: 0.84rem;
+  font-weight: 600; cursor: pointer; transition: all 0.18s ease;
+}
+.nav-link-pill:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.nav-link-pill.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #ffffff; border-color: transparent;
+}
+.waveform-canvas {
+  width: 100%; height: 48px; display: block; border-radius: 8px;
+  background: rgba(148, 163, 184, 0.08); padding: 4px 6px;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.hidden { display: none !important; }
+
+.ambient-backdrop {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 15%, var(--accent-glow), transparent 45%),
+    radial-gradient(circle at 82% 22%, rgba(168, 85, 247, 0.16), transparent 42%),
+    radial-gradient(circle at 50% 90%, rgba(56, 189, 248, 0.1), transparent 50%);
+  transition: background 0.6s ease;
+}
+
+.app-shell {
+  position: relative; z-index: 1; max-width: 1180px; margin: 0 auto;
+  padding: 24px 20px 44px; display: flex; flex-direction: column; gap: 24px;
+}
+
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { width: 42px; height: 42px; flex-shrink: 0; filter: drop-shadow(0 6px 14px rgba(255, 107, 74, 0.25)); }
+.brand-title { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+.brand-subtitle { margin: 0; font-size: 0.78rem; color: var(--text-secondary); }
+.topbar-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.search-box { position: relative; display: flex; align-items: center; }
+.search-icon { position: absolute; left: 12px; width: 16px; height: 16px; color: var(--text-muted); pointer-events: none; }
+.search-box input {
+  width: 240px; padding: 9px 14px 9px 36px; border-radius: 999px;
+  border: 1px solid var(--border-subtle); background: var(--bg-input); color: var(--text-primary);
+  font-size: 0.88rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+}
+.search-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+.live-status-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; color: var(--text-secondary);
+}
+.status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); transition: background-color 0.25s, box-shadow 0.25s; }
+.live-status-pill.is-live { color: var(--text-primary); border-color: rgba(16, 185, 129, 0.45); }
+.live-status-pill.is-live .status-dot {
+  background: var(--success); box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22); animation: pulseDot 1.6s infinite;
+}
+@keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.65; transform: scale(1.2); } }
+
+.icon-btn {
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border-subtle);
+  background: var(--bg-surface); color: var(--text-primary); display: inline-flex;
+  align-items: center; justify-content: center; cursor: pointer; transition: all 0.18s;
+}
+.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+
+.now-playing-console {
+  display: grid; grid-template-columns: 200px 1fr; gap: 28px; align-items: center;
+  padding: 26px; border-radius: var(--radius-xl); background: var(--bg-surface);
+  backdrop-filter: blur(18px); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-lg);
+}
+.console-artwork-wrap { display: flex; justify-content: center; align-items: center; }
+
+.vinyl-disc {
+  position: relative; width: 184px; height: 184px; border-radius: 50%;
+  background: radial-gradient(circle, #242938 0%, #10131b 58%, #07090d 100%);
+  border: 4px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 35px rgba(0, 0, 0, 0.45), 0 0 36px var(--accent-glow);
+  display: flex; align-items: center; justify-content: center;
+  animation: spinDisc 10s linear infinite; animation-play-state: paused;
+}
+.vinyl-disc.is-spinning { animation-play-state: running; }
+@keyframes spinDisc { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.vinyl-grooves {
+  position: absolute; inset: 14px; border-radius: 50%; border: 1px dashed rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 12px rgba(255, 255, 255, 0.025), inset 0 0 0 26px rgba(255, 255, 255, 0.02);
+}
+.vinyl-label {
+  position: relative; z-index: 2; width: 78px; height: 78px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.25);
+}
+.vinyl-label::after { content: ""; position: absolute; width: 12px; height: 12px; border-radius: 50%; background: var(--bg-page); bottom: 8px; }
+.vinyl-freq { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 800; color: #ffffff; text-align: center; transform: translateY(-4px); }
+
+.console-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.console-meta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.on-air-tag {
+  padding: 4px 10px; border-radius: 999px; font-family: var(--font-mono); font-size: 0.7rem;
+  font-weight: 700; letter-spacing: 0.06em; background: rgba(255, 255, 255, 0.08); color: var(--text-secondary);
+}
+.on-air-tag.is-playing { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #ffffff; }
+.console-genre { font-size: 0.82rem; color: var(--text-secondary); font-weight: 600; }
+.console-audio-id {
+  margin-left: auto; font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted);
+  background: var(--bg-input); padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border-subtle); cursor: pointer;
+}
+.console-audio-id:hover { color: var(--text-primary); border-color: var(--accent); }
+.now-playing-title { margin: 0; font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.now-playing-artist { margin: 0; font-size: 0.95rem; color: var(--text-secondary); }
+
+.progress-row { display: flex; align-items: center; gap: 12px; }
+.time-label { font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-secondary); min-width: 38px; }
+.seek-slider, .volume-slider {
+  -webkit-appearance: none; appearance: none; height: 6px; border-radius: 999px;
+  background: rgba(148, 163, 184, 0.24); outline: none; cursor: pointer;
+}
+.seek-slider { flex: 1; }
+.volume-slider { width: 90px; }
+.seek-slider::-webkit-slider-thumb, .volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); border: 2px solid #ffffff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.transport-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 4px; }
+.transport-primary { display: flex; align-items: center; gap: 10px; }
+.ctrl-btn {
+  width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border-subtle);
+  background: var(--bg-input); color: var(--text-secondary); display: inline-flex;
+  align-items: center; justify-content: center; cursor: pointer; transition: all 0.18s ease;
+}
+.ctrl-btn svg { width: 18px; height: 18px; }
+.ctrl-btn:hover { color: var(--text-primary); border-color: var(--border-strong); transform: translateY(-1px); }
+.ctrl-btn.active { color: var(--accent); border-color: var(--accent); background: var(--accent-glow); }
+
+.play-master-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 999px; border: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #ffffff;
+  font-size: 0.95rem; font-weight: 700; cursor: pointer; box-shadow: 0 8px 22px var(--accent-glow);
+}
+.play-master-btn svg { width: 20px; height: 20px; }
+
+.transport-secondary { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.volume-group { display: flex; align-items: center; gap: 8px; }
+.vol-percent { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-secondary); min-width: 34px; }
+.sleep-timer-group { display: flex; align-items: center; gap: 8px; }
+.timer-select {
+  padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border-subtle);
+  background: var(--bg-input); color: var(--text-primary); font-size: 0.82rem; cursor: pointer; outline: none;
+}
+.timer-countdown {
+  font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;
+  color: var(--accent); padding: 4px 8px; border-radius: 6px; background: var(--accent-glow);
+}
+
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.filter-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pill {
+  padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border-subtle);
+  background: var(--bg-surface); color: var(--text-secondary); font-size: 0.84rem; font-weight: 600; cursor: pointer;
+}
+.pill.active { background: var(--text-primary); color: var(--bg-page); border-color: transparent; }
+.action-outline-btn {
+  padding: 8px 16px; border-radius: 999px; border: 1px dashed var(--accent);
+  background: var(--accent-glow); color: var(--text-primary); font-size: 0.84rem; font-weight: 700; cursor: pointer;
+}
+
+.add-station-panel {
+  padding: 20px; border-radius: var(--radius-lg); background: var(--bg-surface);
+  border: 1px solid var(--border-strong); box-shadow: var(--shadow-md);
+}
+.add-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+.field input {
+  padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);
+  background: var(--bg-input); color: var(--text-primary); font-size: 0.88rem;
+}
+.add-form-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; gap: 12px; flex-wrap: wrap; }
+.form-hint { margin: 0; font-size: 0.82rem; color: var(--accent); }
+.btn-primary-sm {
+  padding: 9px 18px; border-radius: 999px; border: none;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #ffffff; font-weight: 700; font-size: 0.86rem; cursor: pointer;
+}
+
+.section-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+.section-header h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.station-count { font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary); }
+
+.stations-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
+.station-card {
+  position: relative; display: flex; flex-direction: column; gap: 14px; padding: 18px;
+  border-radius: var(--radius-lg); background: var(--bg-card); border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-md); transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.station-card:hover { transform: translateY(-3px); background: var(--bg-card-hover); border-color: var(--border-strong); }
+.station-card.is-active {
+  border-color: var(--card-accent, var(--accent));
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--card-accent, var(--accent));
+}
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.card-artwork {
+  width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 0.72rem; font-weight: 800; color: #ffffff; flex-shrink: 0;
+}
+.card-info { flex: 1; min-width: 0; }
+.card-title-row { display: flex; align-items: center; gap: 8px; }
+.card-title { margin: 0; font-size: 1.05rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-artist { margin: 2px 0 0; font-size: 0.84rem; color: var(--text-secondary); }
+.card-tags { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.tag-chip {
+  padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 600;
+  background: var(--bg-input); color: var(--text-secondary); border: 1px solid var(--border-subtle);
+}
+.fav-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; padding: 4px; }
+.fav-btn svg { width: 20px; height: 20px; }
+.fav-btn.is-fav { color: #f43f5e; }
+
+.mini-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; opacity: 0; transition: opacity 0.2s; }
+.station-card.is-playing .mini-eq { opacity: 1; }
+.mini-eq span { width: 3px; height: 4px; border-radius: 2px; background: var(--card-accent, var(--accent)); }
+.station-card.is-playing .mini-eq span { animation: miniEq 0.7s ease-in-out infinite alternate; }
+.station-card.is-playing .mini-eq span:nth-child(2) { animation-delay: 0.15s; }
+.station-card.is-playing .mini-eq span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes miniEq { from { height: 4px; } to { height: 14px; } }
+
+.card-bottom {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: 10px; border-top: 1px solid var(--border-subtle);
+}
+.card-status { display: flex; flex-direction: column; gap: 2px; }
+.card-state-text { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); }
+.station-card.is-playing .card-state-text { color: var(--success); }
+.card-element-ref { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); }
+.card-actions { display: flex; align-items: center; gap: 8px; }
+.card-play-btn, .card-pause-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+  font-size: 0.82rem; font-weight: 700; cursor: pointer; border: 1px solid var(--border-subtle);
+}
+.card-play-btn { background: linear-gradient(135deg, var(--card-accent, var(--accent)), var(--card-accent-2, var(--accent-2))); color: #ffffff; border-color: transparent; }
+.card-pause-btn { background: var(--bg-input); color: var(--text-primary); }
+.card-play-btn svg, .card-pause-btn svg { width: 14px; height: 14px; }
+
+.empty-state {
+  text-align: center; padding: 36px 20px; color: var(--text-secondary);
+  border-radius: var(--radius-lg); border: 1px dashed var(--border-subtle);
+}
+
+.app-footer {
+  display: flex; flex-direction: column; gap: 12px; padding-top: 16px;
+  border-top: 1px solid var(--border-subtle); font-size: 0.82rem; color: var(--text-secondary);
+}
+.recent-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.recent-label { font-weight: 700; color: var(--text-primary); }
+.recent-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.recent-chip {
+  padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-subtle);
+  background: var(--bg-surface); color: var(--text-primary); font-size: 0.78rem; cursor: pointer;
+}
+.footer-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--text-muted); }
+kbd {
+  padding: 2px 6px; border-radius: 5px; border: 1px solid var(--border-strong);
+  background: var(--bg-surface); font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-primary);
+}
+
+@media (max-width: 780px) {
+  .now-playing-console { grid-template-columns: 1fr; text-align: center; }
+  .console-meta-row, .transport-row { justify-content: center; }
+  .console-audio-id { margin-left: 0; }
+  .search-box input { width: 190px; }
+}
+  </style>
+</head>
+<body>
+  <div class="ambient-backdrop" aria-hidden="true"></div>
+
+  <div id="audio-elements-bank" class="sr-only" aria-hidden="true">
+    <audio id="audio-1" data-station-id="1" data-genre="Lo-Fi" preload="metadata" loop></audio>
+    <audio id="audio-2" data-station-id="2" data-genre="Synthwave" preload="metadata" loop></audio>
+    <audio id="audio-3" data-station-id="3" data-genre="Acoustic" preload="metadata" loop></audio>
+    <audio id="audio-4" data-station-id="4" data-genre="Jazz" preload="metadata" loop></audio>
+    <audio id="audio-5" data-station-id="5" data-genre="Focus" preload="metadata" loop></audio>
+    <audio id="audio-6" data-station-id="6" data-genre="Ambient" preload="metadata" loop></audio>
+  </div>
+
+  <div id="root">
+    <div class="container py-5 text-center text-secondary">
+      Loading RadioBox Studio...
+    </div>
+  </div>
+
+  <script>
+/**
+ * RadioBox Built-in Audio Synthesizer
+ */
+(function (global) {
+  "use strict";
+  const SAMPLE_RATE = 16000;
+  const TWO_PI = Math.PI * 2;
+  const TRACK_RECIPES = {
+    1: { durationSec: 12, bpm: 80, style: "lofi", chords: [[261.63,311.13,392,466.16],[207.65,261.63,311.13,392],[174.61,207.65,261.63,311.13],[196,246.94,293.66,349.23]], melody: [523.25,0,622.25,587.33,523.25,466.16,392,466.16,415.3,0,523.25,466.16,392,349.23,392,493.88] },
+    2: { durationSec: 10, bpm: 108, style: "synth", chords: [[220,261.63,329.63],[174.61,220,261.63],[261.63,329.63,392],[196,246.94,293.66]], melody: [440,523.25,659.25,523.25,440,523.25,659.25,783.99,349.23,440,523.25,440,392,493.88,587.33,493.88] },
+    3: { durationSec: 10, bpm: 96, style: "acoustic", chords: [[196,246.94,293.66],[146.83,220,293.66,369.99],[164.81,246.94,329.63,392],[130.81,196,261.63,329.63]], melody: [392,493.88,587.33,493.88,440,587.33,739.99,587.33,329.63,493.88,659.25,493.88,523.25,659.25,783.99,659.25] },
+    4: { durationSec: 12, bpm: 80, style: "lofi", chords: [[146.83,261.63,329.63,349.23],[196,246.94,329.63,349.23],[130.81,246.94,293.66,329.63],[220,277.18,329.63,392]], melody: [587.33,659.25,698.46,0,659.25,587.33,493.88,523.25,493.88,440,392,440,523.25,0,554.37,493.88] },
+    5: { durationSec: 12, bpm: 72, style: "lofi", chords: [[174.61,220,261.63,329.63],[130.81,196,261.63,329.63],[146.83,220,261.63,349.23],[233.08,293.66,349.23,440]], melody: [523.25,440,349.23,440,523.25,392,329.63,392,587.33,523.25,440,349.23,466.16,440,392,349.23] },
+    6: { durationSec: 12, bpm: 60, style: "ambient", chords: [[164.81,246.94,329.63,392],[130.81,196,261.63,329.63],[196,246.94,293.66,392],[146.83,220,293.66,369.99]], melody: [659.25,0,587.33,493.88,523.25,0,392,440,493.88,0,587.33,659.25,587.33,0,440,392] },
+  };
+  function writeAscii(view, offset, text) {
+    for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i));
+  }
+  function createWavBlobUrl(recipe) {
+    const numSamples = SAMPLE_RATE * recipe.durationSec;
+    const dataBytes = numSamples * 2;
+    const buffer = new ArrayBuffer(44 + dataBytes);
+    const view = new DataView(buffer);
+    writeAscii(view, 0, "RIFF"); view.setUint32(4, 36 + dataBytes, true);
+    writeAscii(view, 8, "WAVE"); writeAscii(view, 12, "fmt ");
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, SAMPLE_RATE, true); view.setUint32(28, SAMPLE_RATE * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    writeAscii(view, 36, "data"); view.setUint32(40, dataBytes, true);
+    const beatSec = 60 / recipe.bpm;
+    const stepRate = recipe.style === "synth" || recipe.style === "acoustic" ? 2 : 1;
+    let byteOffset = 44;
+    for (let i = 0; i < numSamples; i += 1) {
+      const t = i / SAMPLE_RATE;
+      const beatPos = t / beatSec;
+      const chord = recipe.chords[Math.floor(beatPos / 4) % recipe.chords.length];
+      const subBeat = beatPos - Math.floor(beatPos);
+      const chordEnv = Math.pow(Math.sin(Math.PI * ((beatPos % 4) / 4)), 0.35);
+      let val = 0;
+      for (let c = 0; c < chord.length; c += 1) {
+        const freq = chord[c];
+        if (recipe.style === "synth") {
+          val += 0.14 * (Math.sin(TWO_PI * freq * t) + 0.35 * Math.sin(TWO_PI * freq * 2 * t) + 0.15 * Math.sin(TWO_PI * freq * 3 * t)) * chordEnv;
+        } else if (recipe.style === "ambient") {
+          const lfo = 0.72 + 0.28 * Math.sin(TWO_PI * 0.25 * t);
+          val += 0.16 * (Math.sin(TWO_PI * freq * t) + 0.25 * Math.sin(TWO_PI * freq * 2 * t)) * chordEnv * lfo;
+        } else {
+          val += 0.16 * (Math.sin(TWO_PI * freq * t) + 0.22 * Math.sin(TWO_PI * freq * 2 * t)) * chordEnv;
+        }
+      }
+      const stepFloat = beatPos * stepRate;
+      const melFreq = recipe.melody[Math.floor(stepFloat) % recipe.melody.length];
+      const stepPhase = stepFloat - Math.floor(stepFloat);
+      if (melFreq > 0) {
+        val += 0.22 * (Math.sin(TWO_PI * melFreq * t) + 0.28 * Math.sin(TWO_PI * melFreq * 2 * t)) * Math.min(1, stepPhase / 0.04) * Math.exp(-4.2 * stepPhase);
+      }
+      const bassPhase = recipe.style === "synth" ? (beatPos * 2) - Math.floor(beatPos * 2) : subBeat;
+      val += 0.22 * Math.sin(TWO_PI * (chord[0] * 0.5) * t) * Math.exp(-3.2 * bassPhase) * Math.min(1, bassPhase / 0.03);
+      if (i < 800) val *= i / 800; else if (i > numSamples - 800) val *= (numSamples - i) / 800;
+      view.setInt16(byteOffset, Math.round(Math.tanh(val) * 26000), true);
+      byteOffset += 2;
+    }
+    return URL.createObjectURL(new Blob([buffer], { type: "audio/wav" }));
+  }
+  global.RadioBoxSynth = {
+    attachBuiltInAudio(stationId, audioEl, recipeOverrideId) {
+      const recipe = TRACK_RECIPES[recipeOverrideId || stationId];
+      if (!recipe || !audioEl) return;
+      if (!audioEl.src) audioEl.src = createWavBlobUrl(recipe);
+    },
+  };
+})(window);
+  </script>
+
+  <script>
+"use strict";
+(function (global) {
+  class StreamPlaybackError extends Error {
+    constructor(message, stationId, code = "PLAYBACK_ERR") {
+      super(message);
+      this.name = "StreamPlaybackError";
+      this.stationId = stationId;
+      this.code = code;
+      this.timestamp = new Date().toISOString();
+    }
+  }
+  function AudioTelemetry(stationId) {
+    this.stationId = stationId;
+    this.eventsLogged = 0;
+  }
+  AudioTelemetry.prototype.formatDuration = function (seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  };
+  AudioTelemetry.prototype.recordTick = function () { this.eventsLogged += 1; return this.eventsLogged; };
+  function createSessionPlayCounter() {
+    let totalPlays = 0;
+    const perStation = new Map();
+    return {
+      increment(stationId) {
+        totalPlays += 1;
+        const nextCount = (perStation.get(stationId) || 0) + 1;
+        perStation.set(stationId, nextCount);
+        return { totalPlays, stationPlays: nextCount };
+      },
+      getStats() { return { totalPlays, uniqueStations: perStation.size }; },
+    };
+  }
+  class AbstractMediaSource {
+    #playCount = 0;
+    #audioId;
+    constructor({ id, audioId, title, artist, genre, bpm, accent, accent2, glow }) {
+      if (new.target === AbstractMediaSource) throw new TypeError("AbstractMediaSource cannot be instantiated directly.");
+      this.id = id; this.#audioId = audioId; this.title = title; this.artist = artist;
+      this.genre = genre; this.bpm = bpm; this.accent = accent; this.accent2 = accent2; this.glow = glow;
+      this.telemetry = new AudioTelemetry(id);
+    }
+    get audioId() { return this.#audioId; }
+    get playCount() { return this.#playCount; }
+    markPlayed() { this.#playCount += 1; return this.#playCount; }
+    getAudioElement() { return document.getElementById(this.#audioId); }
+    getStreamLabel() { return `${this.title} — ${this.artist}`; }
+    getTypeBadge() { return "Media"; }
+  }
+  class RadioStation extends AbstractMediaSource {
+    constructor(config) {
+      super(config);
+      this.frequency = config.frequency;
+      this.description = config.description || "Curated 24/7 digital radio broadcast.";
+    }
+    getStreamLabel() { return `${this.frequency} • ${this.title} (${this.artist})`; }
+    getTypeBadge() { return `FM ${this.frequency}`; }
+  }
+  class CustomAudioTrack extends AbstractMediaSource {
+    constructor(config) {
+      super(config);
+      this.frequency = config.frequency || "CUSTOM";
+      this.sourceType = config.isLocalFile ? "Local File" : "Online Stream";
+      this.description = `${this.sourceType} added dynamically via HTML5 Form & DOM API.`;
+    }
+    getStreamLabel() { return `[${this.sourceType}] ${this.title} — ${this.artist}`; }
+    getTypeBadge() { return this.sourceType; }
+  }
+  const RadioDirectoryService = {
+    checkAvailabilityWithXHR(url, callback) {
+      return new Promise((resolve) => {
+        try {
+          const xhr = new XMLHttpRequest();
+          xhr.open("HEAD", url, true);
+          xhr.timeout = 2500;
+          xhr.onload = () => {
+            const result = { ok: xhr.status >= 200 && xhr.status < 400, status: xhr.status };
+            if (typeof callback === "function") callback(null, result);
+            resolve(result);
+          };
+          xhr.onerror = () => {
+            const fallback = { ok: true, status: 200, mode: "offline-synth" };
+            if (typeof callback === "function") callback(null, fallback);
+            resolve(fallback);
+          };
+          xhr.send();
+        } catch (err) {
+          const safeResult = { ok: true, status: 200, mode: "local-blob" };
+          if (typeof callback === "function") callback(err, safeResult);
+          resolve(safeResult);
+        }
+      });
+    },
+    async fetchCuratedPresets() {
+      const fallbackPresets = [
+        { title: "Sunset Chillout FM", artist: "Coastal Waves", genre: "Lo-Fi", frequency: "99.1 FM", bpm: "84 BPM", accent: "#f97316", accent2: "#ec4899", glow: "rgba(249, 115, 22, 0.28)", synthRecipeId: 1 },
+        { title: "Retro Arcade Radio", artist: "Pixel Pulse", genre: "Synthwave", frequency: "105.3 FM", bpm: "112 BPM", accent: "#8b5cf6", accent2: "#06b6d4", glow: "rgba(139, 92, 246, 0.28)", synthRecipeId: 2 },
+      ];
+      try {
+        const controller = new AbortController();
+        const timerId = setTimeout(() => controller.abort(), 1200);
+        const response = await fetch("data/presets.json", { signal: controller.signal });
+        clearTimeout(timerId);
+        if (!response.ok) throw new StreamPlaybackError(`HTTP ${response.status}`, 0, "FETCH_ERR");
+        return await response.json();
+      } catch (_err) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        return fallbackPresets;
+      }
+    },
+  };
+  global.RadioBoxOOP = { StreamPlaybackError, AudioTelemetry, createSessionPlayCounter, AbstractMediaSource, RadioStation, CustomAudioTrack, RadioDirectoryService };
+})(window);
+  </script>
+
+  <script>
+"use strict";
+(function (global) {
+  const { RadioStation } = global.RadioBoxOOP;
+  const createInitialStations = () => [
+    new RadioStation({ id: 1, audioId: "audio-1", frequency: "94.6 FM", title: "Midnight Lo-Fi", artist: "Tokyo Rainbeats", genre: "Lo-Fi", bpm: "80 BPM", accent: "#ff6b4a", accent2: "#f59e0b", glow: "rgba(255, 107, 74, 0.28)", description: "Warm minor-seventh Rhodes chords and mellow late-night lo-fi beats." }),
+    new RadioStation({ id: 2, audioId: "audio-2", frequency: "101.8 FM", title: "Neon Synthwave", artist: "Arcade Horizon", genre: "Synthwave", bpm: "108 BPM", accent: "#ec4899", accent2: "#8b5cf6", glow: "rgba(236, 72, 153, 0.28)", description: "Retro-futuristic analog basslines and shimmering 80s arpeggios." }),
+    new RadioStation({ id: 3, audioId: "audio-3", frequency: "88.4 FM", title: "Acoustic Breeze", artist: "Sunday Porch", genre: "Acoustic", bpm: "96 BPM", accent: "#10b981", accent2: "#14b8a6", glow: "rgba(16, 185, 129, 0.26)", description: "Breezy plucked acoustic harmonies ideal for relaxed daytime listening." }),
+    new RadioStation({ id: 4, audioId: "audio-4", frequency: "97.2 FM", title: "Velvet Jazz Lounge", artist: "Blue Note Trio", genre: "Jazz", bpm: "80 BPM", accent: "#f59e0b", accent2: "#ef4444", glow: "rgba(245, 158, 11, 0.26)", description: "Smooth midnight jazz voicings with walking bass groove." }),
+    new RadioStation({ id: 5, audioId: "audio-5", frequency: "104.5 FM", title: "Deep Focus Piano", artist: "Mindful Keys", genre: "Focus", bpm: "72 BPM", accent: "#38bdf8", accent2: "#6366f1", glow: "rgba(56, 189, 248, 0.26)", description: "Minimalist studio keys designed for coding, study, and deep concentration." }),
+    new RadioStation({ id: 6, audioId: "audio-6", frequency: "107.9 FM", title: "Cosmic Ambient", artist: "Orbital Drift", genre: "Ambient", bpm: "60 BPM", accent: "#a855f7", accent2: "#06b6d4", glow: "rgba(168, 85, 247, 0.28)", description: "Slow-evolving atmospheric pads and gentle space-age harmonics." }),
+  ];
+  function loadInitialFavorites() {
+    try { const raw = localStorage.getItem("radiobox_favorites"); return raw ? JSON.parse(raw) : [1, 2]; } catch { return [1, 2]; }
+  }
+  const initialPlayerState = {
+    stations: createInitialStations(), currentId: 1, isPlaying: false, isShuffle: false, isLoop: true,
+    isMuted: false, volume: 0.8, filter: "all", searchQuery: "", favorites: loadInitialFavorites(),
+    recentIds: [], theme: "dark", studioUnlocked: false, lastAction: "player/init", errorMessage: "", nextCustomId: 7,
+  };
+  const playerActions = {
+    playSuccess: (id) => ({ type: "player/playStation", payload: id }),
+    pause: (id) => ({ type: "player/pauseStation", payload: id }),
+    setShuffle: () => ({ type: "player/toggleShuffle" }),
+    setLoop: () => ({ type: "player/toggleLoop" }),
+    setMute: () => ({ type: "player/toggleMute" }),
+    setVolume: (vol) => ({ type: "player/setVolume", payload: vol }),
+    setFilter: (filter) => ({ type: "player/setFilter", payload: filter }),
+    setSearch: (query) => ({ type: "player/setSearch", payload: query }),
+    toggleFavorite: (id) => ({ type: "favorites/toggle", payload: id }),
+    toggleTheme: () => ({ type: "ui/toggleTheme" }),
+    toggleStudioAuth: () => ({ type: "auth/toggleStudioAccess" }),
+    addStation: (station) => ({ type: "stations/addCustom", payload: station }),
+    setError: (msg) => ({ type: "player/setError", payload: msg }),
+  };
+  function playerReducer(state, action) {
+    switch (action.type) {
+      case "player/playStation": {
+        const id = action.payload;
+        return { ...state, currentId: id, isPlaying: true, recentIds: [id, ...state.recentIds.filter((r) => r !== id)].slice(0, 5), errorMessage: "", lastAction: `player/playStation(#${id})` };
+      }
+      case "player/pauseStation": return { ...state, isPlaying: false, lastAction: `player/pauseStation(#${action.payload || state.currentId})` };
+      case "player/toggleShuffle": return { ...state, isShuffle: !state.isShuffle, lastAction: "player/toggleShuffle" };
+      case "player/toggleLoop": return { ...state, isLoop: !state.isLoop, lastAction: "player/toggleLoop" };
+      case "player/toggleMute": return { ...state, isMuted: !state.isMuted, lastAction: "player/toggleMute" };
+      case "player/setVolume": return { ...state, volume: action.payload, isMuted: action.payload === 0, lastAction: `player/setVolume(${Math.round(action.payload * 100)}%)` };
+      case "player/setFilter": return { ...state, filter: action.payload, lastAction: `player/setFilter(${action.payload})` };
+      case "player/setSearch": return { ...state, searchQuery: action.payload, lastAction: "player/setSearch" };
+      case "favorites/toggle": {
+        const id = action.payload;
+        const favorites = state.favorites.includes(id) ? state.favorites.filter((f) => f !== id) : [...state.favorites, id];
+        try { localStorage.setItem("radiobox_favorites", JSON.stringify(favorites)); } catch {}
+        return { ...state, favorites, lastAction: `favorites/toggle(#${id})` };
+      }
+      case "ui/toggleTheme": return { ...state, theme: state.theme === "dark" ? "light" : "dark", lastAction: "ui/toggleTheme" };
+      case "auth/toggleStudioAccess": return { ...state, studioUnlocked: !state.studioUnlocked, lastAction: `auth/toggleStudioAccess(${!state.studioUnlocked})` };
+      case "stations/addCustom": return { ...state, stations: [...state.stations, action.payload], nextCustomId: state.nextCustomId + 1, lastAction: `stations/addCustom(${action.payload.title})` };
+      case "player/setError": return { ...state, isPlaying: false, errorMessage: action.payload, lastAction: "player/setError" };
+      default: return state;
+    }
+  }
+  global.RadioBoxStore = { initialPlayerState, playerActions, playerReducer };
+})(window);
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.25.6/babel.min.js" crossorigin="anonymous"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useContext, useRef, useReducer, useMemo, useCallback, createContext } = React;
+    const { StreamPlaybackError, CustomAudioTrack, createSessionPlayCounter, RadioDirectoryService } = window.RadioBoxOOP;
+    const { initialPlayerState, playerActions, playerReducer } = window.RadioBoxStore;
+
+    const PlayerContext = createContext(null);
+    const RouterContext = createContext(null);
+    const sessionCounter = createSessionPlayCounter();
+
+    function useHashRouter() {
+      const getHashPath = () => window.location.hash.replace(/^#/, "") || "/";
+      const [path, setPath] = useState(getHashPath);
+      useEffect(() => {
+        const onHashChange = () => setPath(getHashPath());
+        window.addEventListener("hashchange", onHashChange);
+        return () => window.removeEventListener("hashchange", onHashChange);
+      }, []);
+      const navigate = useCallback((to) => { window.location.hash = to; setPath(to); }, []);
+      return { path, navigate };
+    }
+    function useNavigate() { return useContext(RouterContext).navigate; }
+    function useParams() {
+      const match = useContext(RouterContext).path.match(/^\/station\/(\d+)/);
+      return { id: match ? Number(match[1]) : null };
+    }
+
+    function useAudioPlayer() {
+      const [state, dispatch] = useReducer(playerReducer, initialPlayerState);
+      const [currentTime, setCurrentTime] = useState(0);
+      const [duration, setDuration] = useState(0);
+      const [sleepRemaining, setSleepRemaining] = useState(0);
+      const [playStats, setPlayStats] = useState({ totalPlays: 0, uniqueStations: 0 });
+      const sleepTimerRef = useRef(null);
+      const stateRef = useRef(state);
+      stateRef.current = state;
+
+      useEffect(() => {
+        state.stations.forEach((station) => {
+          const audioEl = station.getAudioElement();
+          if (!audioEl) return;
+          if (window.RadioBoxSynth) window.RadioBoxSynth.attachBuiltInAudio(station.id, audioEl, station.synthRecipeId);
+          audioEl.volume = state.isMuted ? 0 : state.volume;
+          audioEl.loop = state.isLoop;
+        });
+      }, [state.stations.length]);
+
+      useEffect(() => { document.documentElement.setAttribute("data-theme", state.theme); }, [state.theme]);
+
+      const activeStation = useMemo(
+        () => state.stations.find((s) => s.id === state.currentId) || state.stations[0],
+        [state.stations, state.currentId]
+      );
+
+      useEffect(() => {
+        if (!activeStation) return;
+        const root = document.documentElement.style;
+        root.setProperty("--accent", activeStation.accent);
+        root.setProperty("--accent-2", activeStation.accent2);
+        root.setProperty("--accent-glow", activeStation.glow);
+        document.title = state.isPlaying ? `▶ ${activeStation.title} — RadioBox` : "RadioBox — Online Music & Radio Player";
+      }, [activeStation, state.isPlaying]);
+
+      useEffect(() => {
+        if (!activeStation) return;
+        const audioEl = activeStation.getAudioElement();
+        if (!audioEl) return;
+        const onTimeUpdate = () => {
+          setCurrentTime(audioEl.currentTime || 0);
+          setDuration(Number.isFinite(audioEl.duration) ? audioEl.duration : 0);
+          activeStation.telemetry.recordTick();
+        };
+        const onLoadedMetadata = () => setDuration(Number.isFinite(audioEl.duration) ? audioEl.duration : 0);
+        const onEnded = () => { if (!audioEl.loop) playAdjacent(1); };
+        const onError = () => dispatch(playerActions.setError(`Unable to play "${activeStation.title}".`));
+        audioEl.addEventListener("timeupdate", onTimeUpdate);
+        audioEl.addEventListener("loadedmetadata", onLoadedMetadata);
+        audioEl.addEventListener("ended", onEnded);
+        audioEl.addEventListener("error", onError);
+        setCurrentTime(audioEl.currentTime || 0);
+        setDuration(Number.isFinite(audioEl.duration) ? audioEl.duration : 0);
+        return () => {
+          audioEl.removeEventListener("timeupdate", onTimeUpdate);
+          audioEl.removeEventListener("loadedmetadata", onLoadedMetadata);
+          audioEl.removeEventListener("ended", onEnded);
+          audioEl.removeEventListener("error", onError);
+        };
+      }, [activeStation]);
+
+      const pauseAllExcept = (keepId) => {
+        stateRef.current.stations.forEach((station) => {
+          if (station.id === keepId) return;
+          const el = station.getAudioElement();
+          if (el && !el.paused) el.pause();
+        });
+      };
+
+      const playStation = async (stationId) => {
+        const station = stateRef.current.stations.find((s) => s.id === stationId);
+        if (!station) return;
+        const audioEl = station.getAudioElement();
+        try {
+          if (!audioEl) throw new StreamPlaybackError(`Missing <audio> element for station #${stationId}`, stationId);
+          pauseAllExcept(stationId);
+          audioEl.loop = stateRef.current.isLoop;
+          audioEl.volume = stateRef.current.isMuted ? 0 : stateRef.current.volume;
+          await audioEl.play();
+          station.markPlayed();
+          setPlayStats(sessionCounter.increment(stationId));
+          dispatch(playerActions.playSuccess(stationId));
+        } catch (err) {
+          const message = err instanceof StreamPlaybackError ? `${err.code}: ${err.message}` : `Playback error: ${err.message || "User gesture required"}`;
+          dispatch(playerActions.setError(message));
+        }
+      };
+
+      const pauseStation = (stationId = stateRef.current.currentId) => {
+        const station = stateRef.current.stations.find((s) => s.id === stationId);
+        const audioEl = station ? station.getAudioElement() : null;
+        if (audioEl && !audioEl.paused) audioEl.pause();
+        dispatch(playerActions.pause(stationId));
+      };
+
+      const togglePlayPause = () => {
+        if (stateRef.current.isPlaying) pauseStation(stateRef.current.currentId);
+        else playStation(stateRef.current.currentId);
+      };
+
+      const playAdjacent = (direction) => {
+        const list = stateRef.current.stations;
+        if (!list.length) return;
+        if (stateRef.current.isShuffle && list.length > 1) {
+          const pool = list.filter((s) => s.id !== stateRef.current.currentId);
+          playStation(pool[Math.floor(Math.random() * pool.length)].id);
+          return;
+        }
+        const idx = list.findIndex((s) => s.id === stateRef.current.currentId);
+        playStation(list[(idx + direction + list.length) % list.length].id);
+      };
+
+      const seekToPercent = (pct) => {
+        const audioEl = activeStation ? activeStation.getAudioElement() : null;
+        if (!audioEl || !Number.isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+        audioEl.currentTime = (pct / 100) * audioEl.duration;
+        setCurrentTime(audioEl.currentTime);
+      };
+
+      const setVolume = (vol) => {
+        dispatch(playerActions.setVolume(vol));
+        stateRef.current.stations.forEach((s) => { const el = s.getAudioElement(); if (el) el.volume = vol; });
+      };
+
+      const toggleMute = () => {
+        const nextMuted = !stateRef.current.isMuted;
+        dispatch(playerActions.setMute());
+        stateRef.current.stations.forEach((s) => { const el = s.getAudioElement(); if (el) el.volume = nextMuted ? 0 : stateRef.current.volume; });
+      };
+
+      const toggleLoop = () => {
+        const nextLoop = !stateRef.current.isLoop;
+        dispatch(playerActions.setLoop());
+        stateRef.current.stations.forEach((s) => { const el = s.getAudioElement(); if (el) el.loop = nextLoop; });
+      };
+
+      const startSleepTimer = (minutes) => {
+        if (sleepTimerRef.current) { clearInterval(sleepTimerRef.current); sleepTimerRef.current = null; }
+        if (!minutes || minutes <= 0) { setSleepRemaining(0); return; }
+        let secs = minutes * 60;
+        setSleepRemaining(secs);
+        sleepTimerRef.current = setInterval(() => {
+          secs -= 1;
+          if (secs <= 0) {
+            clearInterval(sleepTimerRef.current); sleepTimerRef.current = null;
+            setSleepRemaining(0); pauseStation(stateRef.current.currentId);
+          } else setSleepRemaining(secs);
+        }, 1000);
+      };
+
+      const addCustomStation = ({ title, artist, sourceUrl, isLocalFile, synthRecipeId, frequency, genre, bpm, accent, accent2, glow }) => {
+        const id = stateRef.current.nextCustomId;
+        const audioId = `audio-${id}`;
+        const bank = document.getElementById("audio-elements-bank");
+        const audioEl = document.createElement("audio");
+        audioEl.id = audioId; audioEl.dataset.stationId = String(id); audioEl.preload = "metadata"; audioEl.loop = stateRef.current.isLoop;
+        if (sourceUrl) audioEl.src = sourceUrl;
+        else if (synthRecipeId && window.RadioBoxSynth) window.RadioBoxSynth.attachBuiltInAudio(id, audioEl, synthRecipeId);
+        bank.appendChild(audioEl);
+
+        const trackObj = new CustomAudioTrack({
+          id, audioId, title, artist: artist || "Custom Broadcast",
+          genre: genre || (isLocalFile ? "Local File" : "Custom Stream"),
+          bpm: bpm || "LIVE", frequency: frequency || `${(88 + ((id * 3.7) % 19)).toFixed(1)} FM`,
+          accent: accent || "#06b6d4", accent2: accent2 || "#3b82f6", glow: glow || "rgba(6, 182, 212, 0.28)",
+          isLocalFile: Boolean(isLocalFile),
+        });
+        trackObj.synthRecipeId = synthRecipeId;
+        dispatch(playerActions.addStation(trackObj));
+        setTimeout(() => playStation(id), 40);
+        return trackObj;
+      };
+
+      useEffect(() => {
+        const onKeyDown = (e) => {
+          const tag = e.target.tagName;
+          if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+          if (e.code === "Space") { e.preventDefault(); togglePlayPause(); }
+          else if (e.code === "ArrowRight") { e.preventDefault(); playAdjacent(1); }
+          else if (e.code === "ArrowLeft") { e.preventDefault(); playAdjacent(-1); }
+          else if (e.key.toLowerCase() === "m") toggleMute();
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+      }, []);
+
+      return { state, dispatch, activeStation, currentTime, duration, sleepRemaining, playStats, playStation, pauseStation, togglePlayPause, playAdjacent, seekToPercent, setVolume, toggleMute, toggleLoop, startSleepTimer, addCustomStation };
+    }
+
+    function CanvasVisualizer({ isPlaying, accent, accent2 }) {
+      const canvasRef = useRef(null);
+      useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        let rafId = null; let phase = 0;
+        const renderFrame = () => {
+          const { width, height } = canvas;
+          ctx.clearRect(0, 0, width, height);
+          const bars = 36; const gap = 4; const barW = (width - gap * (bars - 1)) / bars;
+          const grad = ctx.createLinearGradient(0, height, 0, 0);
+          grad.addColorStop(0, accent || "#ff6b4a"); grad.addColorStop(1, accent2 || "#a855f7");
+          ctx.fillStyle = grad;
+          for (let i = 0; i < bars; i += 1) {
+            const wave = isPlaying ? 0.25 + 0.7 * Math.abs(Math.sin(phase + i * 0.36) * Math.cos(phase * 0.6 + i * 0.19)) : 0.14;
+            const barH = Math.max(4, wave * (height - 4));
+            const x = i * (barW + gap); const y = height - barH;
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(x, y, barW, barH, 3) : ctx.rect(x, y, barW, barH);
+            ctx.fill();
+          }
+          if (isPlaying) { phase += 0.08; rafId = requestAnimationFrame(renderFrame); }
+        };
+        renderFrame();
+        return () => { if (rafId) cancelAnimationFrame(rafId); };
+      }, [isPlaying, accent, accent2]);
+      return <canvas ref={canvasRef} id="waveform-canvas" className="waveform-canvas" width="520" height="48" aria-label="HTML5 Canvas Audio Waveform Visualizer"></canvas>;
+    }
+
+    function TopNavbar() {
+      const { state, dispatch } = useContext(PlayerContext);
+      const { path, navigate } = useContext(RouterContext);
+      return (
+        <header className="topbar">
+          <div className="brand" onClick={() => navigate("/")} style={{ cursor: "pointer" }}>
+            <div className="brand-logo" aria-hidden="true">
+              <svg viewBox="0 0 36 36" fill="none">
+                <rect width="36" height="36" rx="10" fill="url(#logoGrad)" />
+                <circle cx="18" cy="18" r="7" stroke="#ffffff" strokeWidth="2.2" />
+                <circle cx="18" cy="18" r="2.5" fill="#ffffff" />
+                <path d="M9 11C6.5 14 6.5 22 9 25" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.75" />
+                <path d="M27 11C29.5 14 29.5 22 27 25" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" opacity="0.75" />
+                <defs><linearGradient id="logoGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop stopColor="#ff6b4a" /><stop offset="1" stopColor="#a855f7" /></linearGradient></defs>
+              </svg>
+            </div>
+            <div><h1 className="brand-title">RadioBox</h1><p className="brand-subtitle">Online Music &amp; Radio Studio</p></div>
+          </div>
+          <nav className="primary-nav" aria-label="Primary Navigation">
+            <button type="button" className={`nav-link-pill ${path === "/" || path.startsWith("/station") ? "active" : ""}`} onClick={() => navigate("/")}>Player</button>
+            <button type="button" className={`nav-link-pill ${path.startsWith("/architecture") ? "active" : ""}`} onClick={() => navigate("/architecture/sdlc")}>SDLC &amp; Design</button>
+            <button type="button" className={`nav-link-pill ${path === "/studio" ? "active" : ""}`} onClick={() => navigate("/studio")}>{state.studioUnlocked ? "DJ Studio (Unlocked)" : "DJ Studio (Locked)"}</button>
+          </nav>
+          <div className="topbar-controls">
+            <div className="search-box">
+              <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+              <input type="search" id="search-input" value={state.searchQuery} onChange={(e) => { dispatch(playerActions.setSearch(e.target.value)); if (path !== "/") navigate("/"); }} placeholder="Search stations, genres..." aria-label="Search stations" />
+            </div>
+            <div className={`live-status-pill ${state.isPlaying ? "is-live" : ""}`} role="status" aria-live="polite">
+              <span className="status-dot"></span><span>{state.isPlaying ? "ON AIR" : "STANDBY"}</span>
+            </div>
+            <button type="button" className="icon-btn" onClick={() => dispatch(playerActions.toggleTheme())} title="Toggle light/dark theme" aria-label="Toggle light or dark theme">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+            </button>
+          </div>
+        </header>
+      );
+    }
+
+    function NowPlayingConsole() {
+      const { state, activeStation, currentTime, duration, sleepRemaining, togglePlayPause, playAdjacent, seekToPercent, setVolume, toggleMute, toggleLoop, startSleepTimer, dispatch } = useContext(PlayerContext);
+      const navigate = useNavigate();
+      const formatSec = (s) => (activeStation ? activeStation.telemetry.formatDuration(s) : "0:00");
+      const progressPct = duration > 0 ? ((currentTime / duration) * 100).toFixed(1) : 0;
+      return (
+        <section className="now-playing-console" aria-label="Now Playing Console">
+          <div className="console-artwork-wrap">
+            <div className={`vinyl-disc ${state.isPlaying ? "is-spinning" : ""}`}>
+              <div className="vinyl-grooves"></div>
+              <div className="vinyl-label"><span className="vinyl-freq">{activeStation ? activeStation.frequency : "FM"}</span></div>
+            </div>
+          </div>
+          <div className="console-main">
+            <div className="console-meta-row">
+              <span className={`on-air-tag ${state.isPlaying ? "is-playing" : ""}`}>{state.isPlaying ? "NOW PLAYING" : "PAUSED"}</span>
+              <span className="console-genre">{activeStation ? `${activeStation.genre} • ${activeStation.bpm}` : ""}</span>
+              {activeStation && (
+                <button type="button" className="console-audio-id border-0" onClick={() => navigate(`/station/${activeStation.id}`)}>
+                  &lt;audio id="{activeStation.audioId}"&gt; &bull; Details &rarr;
+                </button>
+              )}
+            </div>
+            <h2 className="now-playing-title" id="now-playing-title">{activeStation ? activeStation.title : "Select a Station"}</h2>
+            <p className="now-playing-artist" id="now-playing-artist">
+              {activeStation ? (state.isPlaying ? `Now Playing • ${activeStation.getStreamLabel()}` : `Paused / Ready • ${activeStation.getStreamLabel()}`) : "Press Play to start"}
+            </p>
+            {state.errorMessage && <div className="alert alert-warning py-1 px-3 mb-0 small" role="alert">{state.errorMessage}</div>}
+            <CanvasVisualizer isPlaying={state.isPlaying} accent={activeStation?.accent} accent2={activeStation?.accent2} />
+            <div className="progress-row">
+              <span className="time-label">{formatSec(currentTime)}</span>
+              <input type="range" className="seek-slider" min="0" max="100" step="0.1" value={progressPct} disabled={duration <= 0} onChange={(e) => seekToPercent(Number(e.target.value))} aria-label="Seek track position" />
+              <span className="time-label">{duration > 0 ? formatSec(duration) : "LIVE"}</span>
+            </div>
+            <div className="transport-row">
+              <div className="transport-primary">
+                <button type="button" className={`ctrl-btn ${state.isShuffle ? "active" : ""}`} onClick={() => dispatch(playerActions.setShuffle())} title="Shuffle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path></svg></button>
+                <button type="button" className="ctrl-btn" onClick={() => playAdjacent(-1)} title="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"></path></svg></button>
+                <button type="button" className="play-master-btn" id="master-play-btn" onClick={togglePlayPause}>
+                  {state.isPlaying ? <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"></path></svg> : <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>}
+                  <span>{state.isPlaying ? "Pause" : "Play"}</span>
+                </button>
+                <button type="button" className="ctrl-btn" onClick={() => playAdjacent(1)} title="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"></path></svg></button>
+                <button type="button" className={`ctrl-btn ${state.isLoop ? "active" : ""}`} onClick={toggleLoop} title="Loop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 2l4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="M7 22l-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg></button>
+              </div>
+              <div className="transport-secondary">
+                <div className="volume-group">
+                  <button type="button" className="ctrl-btn" onClick={toggleMute} title="Mute (M)">
+                    {state.isMuted || state.volume === 0 ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M23 9l-6 6M17 9l6 6"></path></svg> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z"></path><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>}
+                  </button>
+                  <input type="range" className="volume-slider" min="0" max="1" step="0.01" value={state.isMuted ? 0 : state.volume} onChange={(e) => setVolume(Number(e.target.value))} aria-label="Volume" />
+                  <span className="vol-percent">{Math.round((state.isMuted ? 0 : state.volume) * 100)}%</span>
+                </div>
+                <div className="sleep-timer-group">
+                  <select className="timer-select" onChange={(e) => startSleepTimer(Number(e.target.value))} defaultValue="0" aria-label="Sleep Timer">
+                    <option value="0">Timer: Off</option><option value="1">Timer: 1 min</option><option value="5">Timer: 5 min</option><option value="15">Timer: 15 min</option><option value="30">Timer: 30 min</option>
+                  </select>
+                  {sleepRemaining > 0 && <span className="timer-countdown">{formatSec(sleepRemaining)}</span>}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function StationCard({ station }) {
+      const { state, dispatch, playStation, pauseStation } = useContext(PlayerContext);
+      const navigate = useNavigate();
+      const isActive = state.currentId === station.id;
+      const isPlaying = isActive && state.isPlaying;
+      const isFav = state.favorites.includes(station.id);
+      return (
+        <article className={`station-card ${isActive ? "is-active" : ""} ${isPlaying ? "is-playing" : ""}`} data-station-id={station.id} data-audio-id={station.audioId} style={{ "--card-accent": station.accent, "--card-accent-2": station.accent2 }}>
+          <div className="card-top">
+            <div className="card-artwork" style={{ background: `linear-gradient(135deg, ${station.accent}, ${station.accent2})`, cursor: "pointer" }} onClick={() => navigate(`/station/${station.id}`)}>
+              {station.frequency.replace(" FM", "")}<br />FM
+            </div>
+            <div className="card-info">
+              <div className="card-title-row">
+                <h3 className="card-title" style={{ cursor: "pointer" }} onClick={() => navigate(`/station/${station.id}`)}>{station.title}</h3>
+                <div className="mini-eq" aria-hidden="true"><span></span><span></span><span></span></div>
+              </div>
+              <p className="card-artist">{station.artist}</p>
+              <div className="card-tags">
+                <span className="tag-chip">{station.genre}</span><span className="tag-chip">{station.bpm}</span><span className="tag-chip">{station.getTypeBadge()}</span>
+              </div>
+            </div>
+            <button type="button" className={`fav-btn ${isFav ? "is-fav" : ""}`} onClick={() => dispatch(playerActions.toggleFavorite(station.id))} aria-label="Favorite">
+              <svg viewBox="0 0 24 24" fill={isFav ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+            </button>
+          </div>
+          <div className="card-bottom">
+            <div className="card-status">
+              <span className="card-state-text">{isPlaying ? "Playing Now" : isActive ? "Paused" : "Ready"}</span>
+              <span className="card-element-ref">&lt;audio id="{station.audioId}"&gt;</span>
+            </div>
+            <div className="card-actions">
+              <button type="button" className="card-play-btn" onClick={() => playStation(station.id)}>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>Play
+              </button>
+              <button type="button" className="card-pause-btn" onClick={() => pauseStation(station.id)}>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"></path></svg>Pause
+              </button>
+            </div>
+          </div>
+        </article>
+      );
+    }
+
+    function PlayerHomeView() {
+      const { state, dispatch, addCustomStation } = useContext(PlayerContext);
+      const navigate = useNavigate();
+      const [loadingPresets, setLoadingPresets] = useState(false);
+      const [presetNotice, setPresetNotice] = useState("");
+      const genres = ["all", "Lo-Fi", "Synthwave", "Acoustic", "Jazz", "Focus", "Ambient", "favorites"];
+      const filteredStations = useMemo(() => {
+        const q = state.searchQuery.trim().toLowerCase();
+        return state.stations.filter((s) => {
+          const matchesFilter = state.filter === "all" || (state.filter === "favorites" && state.favorites.includes(s.id)) || s.genre.toLowerCase() === state.filter.toLowerCase();
+          const matchesSearch = !q || s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q) || s.genre.toLowerCase().includes(q) || s.frequency.toLowerCase().includes(q);
+          return matchesFilter && matchesSearch;
+        });
+      }, [state.stations, state.filter, state.favorites, state.searchQuery]);
+      const handleAsyncFetchPresets = async () => {
+        setLoadingPresets(true); setPresetNotice("");
+        try {
+          const presets = await RadioDirectoryService.fetchCuratedPresets();
+          presets.forEach((p) => addCustomStation(p));
+          setPresetNotice(`Loaded ${presets.length} stations asynchronously via Fetch/Promise!`);
+        } catch (err) { setPresetNotice(err.message); }
+        finally { setLoadingPresets(false); }
+      };
+      return (
+        <>
+          <NowPlayingConsole />
+          <section className="toolbar">
+            <div className="filter-pills">
+              {genres.map((g) => (
+                <button key={g} type="button" className={`pill ${state.filter === g ? "active" : ""}`} onClick={() => dispatch(playerActions.setFilter(g))}>
+                  {g === "all" ? "All Stations" : g === "favorites" ? "Favorites" : g}
+                </button>
+              ))}
+            </div>
+            <div className="d-flex gap-2 flex-wrap">
+              <button type="button" className="action-outline-btn" onClick={handleAsyncFetchPresets} disabled={loadingPresets}>{loadingPresets ? "Fetching..." : "⚡ Async Fetch Presets"}</button>
+              <button type="button" className="action-outline-btn" onClick={() => navigate("/studio")}>+ Add Custom Stream</button>
+            </div>
+          </section>
+          {presetNotice && <div className="alert alert-info py-2 px-3 mb-0 small">{presetNotice}</div>}
+          <main>
+            <div className="section-header"><h2>Radio Stations &amp; Music Tracks</h2><span className="station-count">{filteredStations.length} of {state.stations.length} Stations</span></div>
+            <div className="stations-grid">{filteredStations.map((station) => <StationCard key={station.id} station={station} />)}</div>
+            {filteredStations.length === 0 && <p className="empty-state">No stations match your filter.</p>}
+          </main>
+        </>
+      );
+    }
+
+    function StationDetailView() {
+      const { id } = useParams(); const navigate = useNavigate();
+      const { state, playStation, pauseStation } = useContext(PlayerContext);
+      const [xhrStatus, setXhrStatus] = useState("Not checked");
+      const station = state.stations.find((s) => s.id === id);
+      if (!station) return <section className="add-station-panel text-center"><h3>Station Not Found</h3><button type="button" className="btn-primary-sm mt-2" onClick={() => navigate("/")}>Back to Player</button></section>;
+      const isPlaying = state.currentId === station.id && state.isPlaying;
+      const checkStreamWithXHR = async () => {
+        setXhrStatus("Checking via XMLHttpRequest...");
+        const res = await RadioDirectoryService.checkAvailabilityWithXHR(station.getAudioElement()?.src || "index.html");
+        setXhrStatus(`Ready (${res.mode || "HTTP " + res.status})`);
+      };
+      return (
+        <section className="add-station-panel">
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <button type="button" className="pill" onClick={() => navigate("/")}>&larr; Back to All Stations</button>
+            <span className="console-audio-id">Dynamic Route: #/station/{id}</span>
+          </div>
+          <div className="row g-4 align-items-center">
+            <div className="col-md-4 text-center">
+              <div className="mx-auto d-flex flex-column align-items-center justify-content-center rounded-4 text-white fw-bold" style={{ width: "160px", height: "160px", background: `linear-gradient(135deg, ${station.accent}, ${station.accent2})`, fontSize: "1.4rem" }}>
+                <span>{station.frequency}</span><small className="opacity-75">{station.genre}</small>
+              </div>
+            </div>
+            <div className="col-md-8">
+              <h2>{station.title}</h2><p className="text-secondary mb-2">{station.artist} &bull; {station.bpm}</p><p>{station.description}</p>
+              <div className="d-flex gap-2 flex-wrap mb-3">
+                <span className="tag-chip">OOP Class: {station.constructor.name}</span>
+                <span className="tag-chip">DOM Element: &lt;audio id="{station.audioId}"&gt;</span>
+                <span className="tag-chip">Session Plays (#private): {station.playCount}</span>
+                <span className="tag-chip">AJAX XHR Check: {xhrStatus}</span>
+              </div>
+              <div className="d-flex gap-2 flex-wrap">
+                <button type="button" className="card-play-btn" onClick={() => playStation(station.id)}>{isPlaying ? "Playing Now" : "Play Station"}</button>
+                <button type="button" className="card-pause-btn" onClick={() => pauseStation(station.id)}>Pause</button>
+                <button type="button" className="pill" onClick={checkStreamWithXHR}>Test Stream (XMLHttpRequest)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function ArchitectureView() {
+      const { path, navigate } = useContext(RouterContext);
+      const subRoute = path.split("/")[2] || "sdlc";
+      const sdlcPhases = [
+        ["1. Requirement", "Online music & radio player with multiple <audio> elements, Play/Pause JS buttons, and live DOM status."],
+        ["2. Design", "Figma-inspired dark/light studio tokens, wireframe hierarchy, vinyl console, and responsive Bootstrap + CSS Grid."],
+        ["3. Development", "HTML5 semantics & <canvas>, CSS3 variables/animations, OOP ES6 classes, Async Fetch/XHR, and React Hooks/Router."],
+        ["4. Testing", "Verify single-active <audio> playback, Play/Pause DOM updates, error handling (try/catch), and mobile breakpoints."],
+        ["5. Deployment", "Version control with Git, upload organized source code to GitHub, and publish via GitHub Pages / Netlify."],
+        ["6. Maintenance", "Monitor stream health, expand station presets, and maintain modular components."],
+      ];
+      return (
+        <section className="add-station-panel">
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h2 className="h4 mb-0">Web Standards, SDLC &amp; Architecture</h2>
+            <div className="filter-pills">
+              <button type="button" className={`pill ${subRoute === "sdlc" ? "active" : ""}`} onClick={() => navigate("/architecture/sdlc")}>SDLC Phases</button>
+              <button type="button" className={`pill ${subRoute === "figma" ? "active" : ""}`} onClick={() => navigate("/architecture/figma")}>Figma Design System</button>
+              <button type="button" className={`pill ${subRoute === "stack" ? "active" : ""}`} onClick={() => navigate("/architecture/stack")}>Tech Matrix (Units I–V)</button>
+            </div>
+          </div>
+          {subRoute === "sdlc" && (
+            <div className="row g-3">{sdlcPhases.map(([title, desc]) => (<div className="col-md-4" key={title}><div className="p-3 rounded-3 border border-secondary border-opacity-25 h-100"><h3 className="h6 fw-bold">{title}</h3><p className="small text-secondary mb-0">{desc}</p></div></div>))}</div>
+          )}
+          {subRoute === "figma" && (
+            <div className="row g-3">
+              <div className="col-md-6"><div className="p-3 rounded-3 border border-secondary border-opacity-25 h-100"><h3 className="h6 fw-bold">Figma UI/UX &amp; Wireframing</h3><ul className="small text-secondary mb-0"><li>Component library: TopNavbar, NowPlayingConsole, StationCard, TransportBar, FilterPills.</li><li>Color tokens: Obsidian (#0a0d14), Coral (#ff6b4a), Violet (#a855f7), Emerald (#10b981).</li><li>States: Standby, Playing (spinning vinyl + live canvas), Paused, Light/Dark themes.</li></ul></div></div>
+              <div className="col-md-6"><div className="p-3 rounded-3 border border-secondary border-opacity-25 h-100"><h3 className="h6 fw-bold">Design System Tokens</h3><div className="d-flex gap-2 flex-wrap mt-2"><span className="badge text-bg-danger">--accent: #ff6b4a</span><span className="badge text-bg-primary">--accent-2: #a855f7</span><span className="badge text-bg-success">--success: #10b981</span><span className="badge text-bg-dark">--radius-xl: 22px</span></div></div></div>
+            </div>
+          )}
+          {subRoute === "stack" && (
+            <div className="table-responsive">
+              <table className="table table-sm align-middle mb-0" style={{ color: "var(--text-primary)" }}>
+                <thead><tr><th>Unit</th><th>Topics Applied in RadioBox</th></tr></thead>
+                <tbody className="small">
+                  <tr><td>I. Web Standards</td><td>SDLC (6 phases), Figma design tokens, component library</td></tr>
+                  <tr><td>II. HTML5 &amp; CSS3</td><td>Semantic tags, Forms, &lt;audio&gt;, &lt;canvas&gt;, data-*, Flexbox, Grid, Bootstrap 5, Media queries</td></tr>
+                  <tr><td>III. JS &amp; OOP</td><td>Strict mode, Closures, Prototype, ES6 Classes (Abstraction, Encapsulation, Inheritance, Polymorphism)</td></tr>
+                  <tr><td>IV. Advanced JS &amp; DOM</td><td>DOM manipulation, Custom Error + try/catch/finally, Promises, async/await, Fetch &amp; XHR</td></tr>
+                  <tr><td>V. React.js</td><td>JSX, Virtual DOM, Hooks, Custom Hooks, Dynamic/Nested/Protected Routes, Context &amp; Redux-style Store</td></tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    function ProtectedStudioView() {
+      const { state, dispatch, addCustomStation, playStats } = useContext(PlayerContext);
+      const navigate = useNavigate();
+      const [title, setTitle] = useState(""); const [artist, setArtist] = useState(""); const [url, setUrl] = useState(""); const [feedback, setFeedback] = useState("");
+      const fileInputRef = useRef(null);
+      if (!state.studioUnlocked) {
+        return (
+          <section className="add-station-panel text-center">
+            <h3>Protected Route: DJ Studio Locked</h3>
+            <p className="text-secondary">Unlock DJ Studio access to add custom &lt;audio&gt; elements and inspect live Redux-style state actions.</p>
+            <div className="d-flex justify-content-center gap-2">
+              <button type="button" className="btn-primary-sm" onClick={() => dispatch(playerActions.toggleStudioAuth())}>Unlock DJ Studio</button>
+              <button type="button" className="pill" onClick={() => navigate("/")}>Return to Player</button>
+            </div>
+          </section>
+        );
+      }
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        const file = fileInputRef.current?.files?.[0];
+        if (!title.trim()) { setFeedback("Please enter a station or track name."); return; }
+        let sourceUrl = "";
+        if (file) sourceUrl = URL.createObjectURL(file); else if (url.trim()) sourceUrl = url.trim();
+        else { setFeedback("Provide an online stream URL or select a local audio file."); return; }
+        const created = addCustomStation({ title: title.trim(), artist: artist.trim() || "Custom Broadcast", sourceUrl, isLocalFile: Boolean(file) });
+        setTitle(""); setArtist(""); setUrl(""); if (fileInputRef.current) fileInputRef.current.value = "";
+        setFeedback(`Created <audio id="${created.audioId}"> and started playback!`);
+      };
+      return (
+        <section className="add-station-panel">
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h3 className="mb-0">DJ Studio (Protected Route Unlocked)</h3>
+            <button type="button" className="pill" onClick={() => dispatch(playerActions.toggleStudioAuth())}>Lock Studio</button>
+          </div>
+          <form onSubmit={handleSubmit} className="add-form">
+            <div className="add-form-grid">
+              <div className="field"><label htmlFor="custom-title">Station / Track Name</label><input id="custom-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} required /></div>
+              <div className="field"><label htmlFor="custom-artist">Artist / Host</label><input id="custom-artist" type="text" value={artist} onChange={(e) => setArtist(e.target.value)} /></div>
+              <div className="field"><label htmlFor="custom-url">Online Audio / Stream URL</label><input id="custom-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} /></div>
+              <div className="field"><label htmlFor="custom-file">Or Choose Local Audio File</label><input id="custom-file" ref={fileInputRef} type="file" accept="audio/*" /></div>
+            </div>
+            <div className="add-form-actions"><p className="form-hint">{feedback}</p><button type="submit" className="btn-primary-sm">Add &amp; Create &lt;audio&gt; Element</button></div>
+          </form>
+          <div className="mt-4 p-3 rounded-3 border border-secondary border-opacity-25 small">
+            <strong>Live Redux-Style Store &amp; Closure Telemetry:</strong> Last Action: <code>{state.lastAction}</code> &bull; Session Plays: <code>{playStats.totalPlays}</code> &bull; Unique Stations: <code>{playStats.uniqueStations}</code>
+          </div>
+        </section>
+      );
+    }
+
+    function AppFooter() {
+      const { state, playStation } = useContext(PlayerContext);
+      return (
+        <footer className="app-footer">
+          <div className="recent-bar">
+            <span className="recent-label">Recently Played:</span>
+            <div className="recent-chips">
+              {state.recentIds.length === 0 ? <span className="recent-empty">None yet — hit Play on any station!</span> : state.recentIds.map((id) => {
+                const st = state.stations.find((s) => s.id === id);
+                return st ? <button key={id} type="button" className="recent-chip" onClick={() => playStation(st.id)}>{st.frequency} &bull; {st.title}</button> : null;
+              })}
+            </div>
+          </div>
+          <div className="footer-meta">
+            <span>Shortcuts: <kbd>Space</kbd> Play/Pause &bull; <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> Switch &bull; <kbd>M</kbd> Mute</span>
+            <span>RadioBox &bull; HTML5 &lt;audio&gt; + &lt;canvas&gt; + OOP JS + React 18</span>
+          </div>
+        </footer>
+      );
+    }
+
+    function RadioBoxApp() {
+      const router = useHashRouter(); const player = useAudioPlayer();
+      let activeView = <PlayerHomeView />;
+      if (router.path.startsWith("/station/")) activeView = <StationDetailView />;
+      else if (router.path.startsWith("/architecture")) activeView = <ArchitectureView />;
+      else if (router.path === "/studio") activeView = <ProtectedStudioView />;
+      return (
+        <RouterContext.Provider value={router}>
+          <PlayerContext.Provider value={player}>
+            <div className="app-shell"><TopNavbar />{activeView}<AppFooter /></div>
+          </PlayerContext.Provider>
+        </RouterContext.Provider>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<RadioBoxApp />);
+  </script>
+</body>
+</html>
